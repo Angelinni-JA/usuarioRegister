@@ -1,0 +1,98 @@
+@page "/login"
+@using CamiloAngel.front.Services
+@inject AuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Iniciar Sesión - Camilo Angel</PageTitle>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="text-center mb-4">
+                <h1 class="display-4 mb-2">
+                    <i class="bi bi-shield-lock-fill text-warning"></i>
+                </h1>
+                <h2 class="mb-2">Bienvenido</h2>
+                <p class="text-muted">Acceso al sistema ejecutivo</p>
+            </div>
+            <div class="card shadow-lg">
+                <div class="card-header text-center">
+                    <h3><i class="bi bi-person-circle"></i> Iniciar Sesión</h3>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(mensaje))
+                    {
+                        <div class="alert @(mensajeExito ? "alert-success" : "alert-danger")">
+                            @mensaje
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email</label>
+                        <input type="email" class="form-control" id="email" @bind="email" placeholder="correo@ejemplo.com" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control" id="password" @bind="password" placeholder="********" required />
+                    </div>
+
+                    <button class="btn btn-primary w-100 mb-3" @onclick="IniciarSesion" disabled="@cargando">
+                        @if (cargando)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span> Iniciando sesión...</span>
+                        }
+                        else
+                        {
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span> Iniciar Sesión</span>
+                        }
+                    </button>
+
+                    <div class="text-center">
+                        <p class="mb-0">¿No tienes cuenta? <a href="/register" class="text-decoration-none">Regístrate aquí</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string email = string.Empty;
+    private string password = string.Empty;
+    private string mensaje = string.Empty;
+    private bool mensajeExito = false;
+    private bool cargando = false;
+
+    private async Task IniciarSesion()
+    {
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            mensaje = "Por favor completa todos los campos";
+            mensajeExito = false;
+            return;
+        }
+
+        cargando = true;
+        mensaje = string.Empty;
+
+        var (success, message) = await AuthService.LoginAsync(email, password);
+
+        if (success)
+        {
+            mensajeExito = true;
+            mensaje = message;
+            await Task.Delay(500);
+            NavigationManager.NavigateTo("/");
+        }
+        else
+        {
+            mensajeExito = false;
+            mensaje = message;
+        }
+
+        cargando = false;
+    }
+}

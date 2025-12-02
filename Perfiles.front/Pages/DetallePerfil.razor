@@ -1,0 +1,187 @@
+@page "/perfil/{id:int}"
+@using CamiloAngel.front.Models
+@using CamiloAngel.front.Services
+@inject CamiloAngelService PerfilService
+@inject ComentarioService ComentarioService
+@inject AuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Detalle del Perfil - Camilo Angel</PageTitle>
+
+<div class="container mt-4">
+    @if (perfil == null)
+    {
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card shadow">
+                    @if (!string.IsNullOrEmpty(perfil.ImagenUrl))
+                    {
+                        <img src="https://localhost:7298@(perfil.ImagenUrl)" class="card-img-top" alt="@perfil.Nombre" style="max-height: 400px; object-fit: cover;">
+                    }
+                    else
+                    {
+                        <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 300px;">
+                            <i class="bi bi-person-circle text-white" style="font-size: 8rem;"></i>
+                        </div>
+                    }
+                    <div class="card-body">
+                        <h3 class="card-title">@perfil.Nombre</h3>
+                        <hr>
+                        <p class="card-text">
+                            <i class="bi bi-telephone-fill text-primary"></i> <strong>Teléfono:</strong><br>
+                            @perfil.Telefono
+                        </p>
+                        <p class="card-text">
+                            <i class="bi bi-geo-alt-fill text-danger"></i> <strong>Dirección:</strong><br>
+                            @perfil.Direccion
+                        </p>
+                        <p class="text-muted small">
+                            <i class="bi bi-calendar"></i> Creado: @perfil.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
+                        </p>
+                        <button class="btn btn-secondary w-100" @onclick="Volver">
+                            <i class="bi bi-arrow-left"></i> Volver
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div class="card shadow-lg">
+                    <div class="card-header">
+                        <h4><i class="bi bi-chat-dots-fill"></i> Comentarios (@perfil.Comentarios.Count)</h4>
+                    </div>
+                    <div class="card-body">
+                        <!-- Formulario para agregar comentario -->
+                        <div class="mb-4">
+                            <h5>Agregar Comentario</h5>
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Escribe un comentario..." @bind="nuevoComentario" @onkeyup="@OnKeyUp" />
+                                <button class="btn btn-primary" @onclick="AgregarComentario" disabled="@agregandoComentario">
+                                    @if (agregandoComentario)
+                                    {
+                                        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    }
+                                    else
+                                    {
+                                        <i class="bi bi-send"></i>
+                                    }
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Lista de comentarios -->
+                        @if (!perfil.Comentarios.Any())
+                        {
+                            <div class="alert alert-light">
+                                <i class="bi bi-info-circle"></i> No hay comentarios aún. ¡Sé el primero en comentar!
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="comentarios-lista" style="max-height: 500px; overflow-y: auto;">
+                                @foreach (var comentario in perfil.Comentarios.OrderByDescending(c => c.FechaCreacion))
+                                {
+                                    <div class="card mb-2">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between align-items-start">
+                                                <div class="flex-grow-1">
+                                                    <div class="d-flex align-items-center mb-2">
+                                                        <i class="bi bi-person-circle text-primary me-2"></i>
+                                                        <strong>@(comentario.NombreUsuario ?? "Usuario Anónimo")</strong>
+                                                    </div>
+                                                    <p class="mb-1">@comentario.Texto</p>
+                                                    <small class="text-muted">
+                                                        <i class="bi bi-clock"></i> @comentario.FechaCreacion.ToString("dd/MM/yyyy HH:mm")
+                                                    </small>
+                                                </div>
+                                                @if (comentario.UsuarioId == AuthService.UsuarioActual?.Id)
+                                                {
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => EliminarComentario(comentario.Id)">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Perfil? perfil;
+    private string nuevoComentario = string.Empty;
+    private bool agregandoComentario = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarPerfil();
+    }
+
+    private async Task CargarPerfil()
+    {
+        perfil = await PerfilService.GetPerfilAsync(Id);
+    }
+
+    private async Task AgregarComentario()
+    {
+        if (string.IsNullOrWhiteSpace(nuevoComentario) || perfil == null)
+            return;
+
+        agregandoComentario = true;
+
+        var comentario = new Comentario
+        {
+            Texto = nuevoComentario,
+            PerfilId = Id,
+            UsuarioId = AuthService.UsuarioActual?.Id
+        };
+
+        var resultado = await ComentarioService.CreateComentarioAsync(comentario);
+
+        if (resultado)
+        {
+            nuevoComentario = string.Empty;
+            await CargarPerfil();
+        }
+
+        agregandoComentario = false;
+    }
+
+    private async Task EliminarComentario(int comentarioId)
+    {
+        if (await ComentarioService.DeleteComentarioAsync(comentarioId))
+        {
+            await CargarPerfil();
+        }
+    }
+
+    private async Task OnKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await AgregarComentario();
+        }
+    }
+
+    private void Volver()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+}

@@ -1,0 +1,6 @@
+@Perfiles.API_HostAddress = http://localhost:5263
+
+GET {{Perfiles.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

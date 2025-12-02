@@ -1,0 +1,106 @@
+@inherits LayoutComponentBase
+
+<div class="auth-layout">
+    <div class="auth-background"></div>
+    <div class="auth-content">
+        @Body
+    </div>
+</div>
+
+<style>
+    .auth-layout {
+        display: flex;
+        min-height: 100vh;
+        background-color: #f8f9fa;
+    }
+    
+    .auth-background {
+        flex: 1;
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        background-size: cover;
+        background-position: center;
+    }
+    
+    .auth-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        max-width: 450px;
+        padding: 2rem;
+        background-color: white;
+        box-shadow: -2px 0 10px rgba(0, 0, 0, 0.1);
+    }
+    
+    .auth-card {
+        background: white;
+        padding: 2rem;
+        border-radius: 0.5rem;
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.05);
+    }
+    
+    .form-control:focus {
+        border-color: #7c3aed;
+        box-shadow: 0 0 0 0.25rem rgba(124, 58, 237, 0.25);
+    }
+    
+    .btn-primary {
+        background-color: #4f46e5;
+        border-color: #4f46e5;
+    }
+    
+    .btn-primary:hover {
+        background-color: #4338ca;
+        border-color: #4338ca;
+    }
+    
+    a {
+        color: #4f46e5;
+        text-decoration: none;
+    }
+    
+    a:hover {
+        color: #4338ca;
+        text-decoration: underline;
+    }
+    
+    .input-group-text {
+        background-color: #f8f9fa;
+    }
+    
+    .form-text {
+        font-size: 0.8rem;
+        color: #6c757d;
+    }
+    
+    .alert {
+        border-radius: 0.5rem;
+    }
+    
+    .invalid-feedback {
+        display: block;
+    }
+    
+    .is-invalid {
+        border-color: #dc3545;
+    }
+    
+    .is-valid {
+        border-color: #198754;
+    }
+    
+    @@media (max-width: 768px) {
+        .auth-layout {
+            flex-direction: column;
+        }
+        
+        .auth-background {
+            display: none;
+        }
+        
+        .auth-content {
+            max-width: 100%;
+            padding: 1.5rem;
+        }
+    }
+</style>

@@ -1,0 +1,47 @@
+@namespace CamiloAngel.front.Components
+@using CamiloAngel.front.Services
+@inject AuthService AuthService
+@inject NavigationManager NavigationManager
+
+@if (isAuthenticated)
+{
+    @ChildContent
+}
+else
+{
+    <div class="container mt-5">
+        <div class="alert alert-warning text-center">
+            <i class="bi bi-exclamation-triangle"></i>
+            <h4>Acceso Restringido</h4>
+            <p>Debes iniciar sesión para acceder a esta página.</p>
+            <button class="btn btn-primary" @onclick="GoToLogin">
+                <i class="bi bi-box-arrow-in-right"></i> Iniciar Sesión
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool isAuthenticated = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await AuthService.InitializeAsync();
+        isAuthenticated = await AuthService.IsAuthenticatedAsync();
+        
+        if (!isAuthenticated)
+        {
+            // Esperar un momento antes de redirigir para mostrar el mensaje
+            await Task.Delay(1500);
+            NavigationManager.NavigateTo("/login");
+        }
+    }
+
+    private void GoToLogin()
+    {
+        NavigationManager.NavigateTo("/login");
+    }
+}

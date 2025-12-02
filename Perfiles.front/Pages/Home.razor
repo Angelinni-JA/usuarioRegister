@@ -1,0 +1,171 @@
+@page "/"
+@using CamiloAngel.front.Models
+@using CamiloAngel.front.Services
+@inject CamiloAngelService PerfilService
+@inject AuthService AuthService
+@inject NavigationManager NavigationManager
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Perfiles - Camilo Angel</PageTitle>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="mb-2">
+                <i class="bi bi-people-fill text-warning"></i> Directorio de Perfiles
+            </h1>
+            <p class="text-muted mb-0">Gestión profesional de contactos ejecutivos</p>
+        </div>
+        <button class="btn btn-warning" @onclick="CrearNuevoPerfil">
+            <i class="bi bi-plus-circle-fill"></i> Nuevo Perfil
+        </button>
+    </div>
+
+    <!-- Barra de búsqueda -->
+    <div class="row mb-4">
+        <div class="col-md-6 mx-auto">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input type="text" class="form-control" placeholder="Buscar por nombre, teléfono o dirección..." 
+                       @bind="terminoBusqueda" @bind:event="oninput" @onkeyup="BuscarPerfiles" />
+                @if (!string.IsNullOrEmpty(terminoBusqueda))
+                {
+                    <button class="btn btn-outline-secondary" @onclick="LimpiarBusqueda">
+                        <i class="bi bi-x"></i>
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (perfiles == null)
+    {
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else if (!perfiles.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> No hay perfiles registrados. ¡Crea el primero!
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var perfil in perfiles)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        @if (!string.IsNullOrEmpty(perfil.ImagenUrl))
+                        {
+                            <img src="https://localhost:7298@(perfil.ImagenUrl)" class="card-img-top" alt="@perfil.Nombre" style="height: 200px; object-fit: cover;">
+                        }
+                        else
+                        {
+                            <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                                <i class="bi bi-person-circle text-white" style="font-size: 5rem;"></i>
+                            </div>
+                        }
+                        <div class="card-body">
+                            <h5 class="card-title">@perfil.Nombre</h5>
+                            <p class="card-text">
+                                <i class="bi bi-telephone"></i> @perfil.Telefono<br>
+                                <i class="bi bi-geo-alt"></i> @perfil.Direccion
+                            </p>
+                            <p class="text-muted small">
+                                <i class="bi bi-calendar"></i> @perfil.FechaCreacion.ToString("dd/MM/yyyy")
+                            </p>
+                            <div class="d-flex justify-content-between">
+                                <button class="btn btn-sm btn-info" @onclick="() => VerDetalle(perfil.Id)">
+                                    <i class="bi bi-eye"></i> Ver
+                                </button>
+                                @if (perfil.UsuarioId == AuthService.UsuarioActual?.Id)
+                                {
+                                    <button class="btn btn-sm btn-danger" @onclick="() => EliminarPerfil(perfil.Id)">
+                                        <i class="bi bi-trash"></i> Eliminar
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                        @if (perfil.Comentarios.Any())
+                        {
+                            <div class="card-footer text-muted">
+                                <i class="bi bi-chat-dots"></i> @perfil.Comentarios.Count comentario(s)
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<Perfil>? perfiles;
+    private List<Perfil>? todosLosPerfiles;
+    private string terminoBusqueda = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarPerfiles();
+    }
+
+    private async Task CargarPerfiles()
+    {
+        todosLosPerfiles = await PerfilService.GetPerfilesAsync();
+        perfiles = todosLosPerfiles;
+    }
+
+    private void BuscarPerfiles()
+    {
+        if (string.IsNullOrWhiteSpace(terminoBusqueda))
+        {
+            perfiles = todosLosPerfiles;
+        }
+        else
+        {
+            var termino = terminoBusqueda.ToLower();
+            perfiles = todosLosPerfiles?
+                .Where(p => p.Nombre.ToLower().Contains(termino) ||
+                           p.Telefono.Contains(termino) ||
+                           p.Direccion.ToLower().Contains(termino))
+                .ToList();
+        }
+    }
+
+    private void LimpiarBusqueda()
+    {
+        terminoBusqueda = string.Empty;
+        perfiles = todosLosPerfiles;
+    }
+
+    private void CrearNuevoPerfil()
+    {
+        NavigationManager.NavigateTo("/crear-perfil");
+    }
+
+    private void VerDetalle(int id)
+    {
+        NavigationManager.NavigateTo($"/perfil/{id}");
+    }
+
+    private async Task EliminarPerfil(int id)
+    {
+        var confirmado = await JSRuntime.InvokeAsync<bool>("confirm", "¿Estás seguro de que deseas eliminar este perfil?");
+        
+        if (confirmado)
+        {
+            if (await PerfilService.DeletePerfilAsync(id, AuthService.UsuarioActual?.Id))
+            {
+                await CargarPerfiles();
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "No tienes permisos para eliminar este perfil.");
+            }
+        }
+    }
+}

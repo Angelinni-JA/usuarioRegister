@@ -1,0 +1,133 @@
+@page "/crear-perfil"
+@using CamiloAngel.front.Services
+@using CamiloAngel.front.Components
+@using Microsoft.AspNetCore.Components.Forms
+@inject CamiloAngelService PerfilService
+@inject AuthService AuthService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Crear Perfil - Camilo Angel</PageTitle>
+
+<RequireAuth>
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3><i class="bi bi-person-plus"></i> Crear Nuevo Perfil</h3>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="@this" OnValidSubmit="@GuardarPerfil">
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="nombre" @bind="nombre" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="telefono" class="form-label">Teléfono</label>
+                            <input type="text" class="form-control" id="telefono" @bind="telefono" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="direccion" class="form-label">Dirección</label>
+                            <input type="text" class="form-control" id="direccion" @bind="direccion" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="imagen" class="form-label">Imagen de Perfil</label>
+                            <InputFile OnChange="@OnImagenSeleccionada" class="form-control" id="imagen" accept="image/*" />
+                            @if (!string.IsNullOrEmpty(imagenNombre))
+                            {
+                                <small class="text-muted">Archivo seleccionado: @imagenNombre</small>
+                            }
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(mensaje))
+                        {
+                            <div class="alert @(mensajeExito ? "alert-success" : "alert-danger")">
+                                @mensaje
+                            </div>
+                        }
+
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" @onclick="Cancelar">
+                                <i class="bi bi-x-circle"></i> Cancelar
+                            </button>
+                            <button type="submit" class="btn btn-primary" disabled="@guardando" @onclick="GuardarPerfil">
+                                @if (guardando)
+                                {
+                                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                    <span> Guardando...</span>
+                                }
+                                else
+                                {
+                                    <i class="bi bi-save"></i>
+                                    <span> Guardar</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</RequireAuth>
+
+@code {
+    private string nombre = string.Empty;
+    private string telefono = string.Empty;
+    private string direccion = string.Empty;
+    private IBrowserFile? imagenArchivo;
+    private string? imagenNombre;
+    private bool guardando = false;
+    private string mensaje = string.Empty;
+    private bool mensajeExito = false;
+
+    private void OnImagenSeleccionada(InputFileChangeEventArgs e)
+    {
+        imagenArchivo = e.File;
+        imagenNombre = e.File.Name;
+    }
+
+    private async Task GuardarPerfil()
+    {
+        guardando = true;
+        mensaje = string.Empty;
+
+        try
+        {
+            Stream? imagenStream = null;
+            if (imagenArchivo != null)
+            {
+                imagenStream = imagenArchivo.OpenReadStream(maxAllowedSize: 5 * 1024 * 1024); // 5MB max
+            }
+
+            var resultado = await PerfilService.CreatePerfilAsync(nombre, telefono, direccion, imagenStream, imagenNombre, AuthService.UsuarioActual?.Id);
+
+            if (resultado)
+            {
+                NavigationManager.NavigateTo("/");
+            }
+            else
+            {
+                mensaje = "Error al crear el perfil. Intente nuevamente.";
+                mensajeExito = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            mensaje = $"Error: {ex.Message}";
+            mensajeExito = false;
+        }
+        finally
+        {
+            guardando = false;
+        }
+    }
+
+    private void Cancelar()
+    {
+        NavigationManager.NavigateTo("/");
+    }
+}
